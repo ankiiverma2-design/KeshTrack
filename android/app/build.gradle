@@ -1,0 +1,58 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.keshtrack.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.keshtrack.app'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+
+        testInstrumentationRunner 'android.app.InstrumentationTestRunner'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    sourceSets {
+        main {
+            assets.srcDirs += file("$buildDir/generated/webAssets")
+        }
+    }
+}
+
+// Keep the web app single-source. Every Android build copies only the runtime
+// web files from the repository root into app assets under /web.
+def webRoot = rootProject.projectDir.parentFile
+def generatedWebAssets = file("$buildDir/generated/webAssets/web")
+
+tasks.register('syncWebAssets', Sync) {
+    from(webRoot) {
+        include 'index.html'
+        include 'styles.css'
+        include 'manifest.webmanifest'
+        include 'sw.js'
+        include 'js/**'
+        include 'icons/**'
+    }
+    into generatedWebAssets
+}
+
+tasks.named('preBuild').configure {
+    dependsOn tasks.named('syncWebAssets')
+}

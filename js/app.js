@@ -25,6 +25,11 @@
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
+  function isAndroidNative() {
+    try { return window.AndroidBridge && window.AndroidBridge.platform() === 'android'; }
+    catch (_) { return false; }
+  }
+
   // This event can fire before DOMContentLoaded, so retain it immediately.
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
@@ -75,7 +80,7 @@
     const button = $('#btn-install');
     const copy = $('#pwa-install-copy');
 
-    if (isStandalone()) {
+    if (isAndroidNative() || isStandalone()) {
       card.classList.add('hidden');
       return;
     }
@@ -108,7 +113,9 @@
   }
 
   async function registerServiceWorker() {
-    if (!('serviceWorker' in navigator)) return;
+    // The Android package is already an offline shell and schedules native
+    // notifications; running a second PWA service worker would add stale caches.
+    if (isAndroidNative() || !('serviceWorker' in navigator)) return;
     try {
       serviceWorkerRegistration = await navigator.serviceWorker.register('./sw.js');
       await navigator.serviceWorker.ready;
@@ -174,13 +181,14 @@
       const disabled = { ...current, enabled: false };
       Store.saveReminderSettings(disabled);
       syncReminderToWorker(disabled);
+      if (isAndroidNative()) window.AndroidBridge.cancelReminder();
       renderReminderUI();
       toast('Monthly reminders disabled');
       return;
     }
 
-    let permission = 'unsupported';
-    if ('Notification' in window) {
+    let permission = isAndroidNative() ? 'native' : 'unsupported';
+    if (!isAndroidNative() && 'Notification' in window) {
       permission = Notification.permission;
       if (permission === 'default') permission = await Notification.requestPermission();
     }
@@ -194,10 +202,12 @@
     };
     Store.saveReminderSettings(settings);
     syncReminderToWorker(settings);
+    if (isAndroidNative()) window.AndroidBridge.scheduleReminder(settings.nextDueAt);
     registerPeriodicReminder();
     renderReminderUI();
 
-    if (permission === 'granted') toast('Monthly notifications enabled ✓');
+    if (isAndroidNative()) toast('Monthly Android reminder enabled ✓');
+    else if (permission === 'granted') toast('Monthly notifications enabled ✓');
     else toast('In-app monthly reminder enabled');
   }
 
@@ -211,6 +221,7 @@
     };
     Store.saveReminderSettings(updated);
     syncReminderToWorker(updated);
+    if (isAndroidNative()) window.AndroidBridge.scheduleReminder(updated.nextDueAt);
   }
 
   function syncReminderToWorker(settings) {
@@ -219,7 +230,7 @@
   }
 
   async function registerPeriodicReminder() {
-    if (!serviceWorkerRegistration?.periodicSync) return;
+    if (isAndroidNative() || !serviceWorkerRegistration?.periodicSync) return;
     try {
       await serviceWorkerRegistration.periodicSync.register('keshtrack-monthly-checkin', {
         minInterval: 24 * 60 * 60 * 1000,
@@ -636,7 +647,8 @@
   function backupData() {
     if (!Store.all().length) { toast('Nothing to back up yet'); return; }
     const result = Report.downloadBackup();
-    toast(`Backup saved (${result.count} check-ins)`);
+    if (isAndroidNative()) toast(`Choose where to save ${result.count} check-ins…`);
+    else toast(`Backup saved (${result.count} check-ins)`);
   }
 
   async function restoreData(file) {
@@ -685,8 +697,12 @@
 
   function clearAllData() {
     if (!confirm('Delete ALL check-ins and settings on this device? This cannot be undone.')) return;
-    Store.clear();
-    Store.saveReminderSettings({ enabled: false, nextDueAt: null, lastNotifiedAt: null });
+    Store.clearAll();
+    syncReminderToWorker({ enabled: false, nextDueAt: null, lastNotifiedAt: null });
+    if (isAndroidNative()) {
+      window.AndroidBridge.cancelReminder();
+      window.AndroidBridge.clearPrivateFiles();
+    }
     $('#settings-sheet').classList.add('hidden');
     toast('All local data deleted');
     showView('home');
@@ -888,6 +904,29 @@
     const requestedView = new URLSearchParams(location.search).get('view');
     showView(requestedView === 'capture' ? 'capture' : 'home');
   }
+
+  /* ============================================================
+     ANDROID NATIVE HOOKS
+     ============================================================ */
+  window.KeshTrackNative = {
+    openCapture() { showView('capture'); return true; },
+    handleBack() {
+      if (!$('#settings-sheet').classList.contains('hidden')) {
+        $('#btn-settings-close').click();
+        return true;
+      }
+      if (!$('#modal').classList.contains('hidden')) {
+        $('#btn-modal-close').click();
+        return true;
+      }
+      const active = document.querySelector('.view.active');
+      if (active && active.id !== 'view-home') {
+        showView('home');
+        return true;
+      }
+      return false;
+    },
+  };
 
   document.addEventListener('DOMContentLoaded', init);
 })();

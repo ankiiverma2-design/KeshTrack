@@ -132,6 +132,12 @@ const Report = (() => {
     const blob = await generateSummaryImageBlob();
     const file = new File([blob], 'keshtrack-progress.png', { type: 'image/png' });
 
+    if (window.AndroidBridge) {
+      const dataUrl = await blobToDataUrl(blob);
+      window.AndroidBridge.shareBase64(dataUrl, 'image/png', 'keshtrack-progress.png', text);
+      return { ok: true, method: 'android-share' };
+    }
+
     try {
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({ files: [file], title: 'My KeshTrack progress', text });
@@ -199,6 +205,11 @@ const Report = (() => {
       <button class="noprint" onclick="window.print()" style="margin-top:20px;padding:12px 18px;border:0;border-radius:10px;background:#0f766e;color:#fff;font-weight:700;cursor:pointer">Save as PDF / Print</button>
       </body></html>`;
 
+    if (window.AndroidBridge) {
+      window.AndroidBridge.printHtml(html);
+      return { ok: true, method: 'android-print' };
+    }
+
     const win = window.open('', '_blank');
     if (!win) throw new Error('Please allow pop-ups to open the report.');
     win.document.open();
@@ -233,6 +244,12 @@ const Report = (() => {
   }
 
   function downloadBlob(blob, filename) {
+    if (window.AndroidBridge) {
+      blobToDataUrl(blob).then((dataUrl) => {
+        window.AndroidBridge.downloadBase64(dataUrl, blob.type || 'application/octet-stream', filename);
+      });
+      return;
+    }
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -241,6 +258,15 @@ const Report = (() => {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function blobToDataUrl(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error('Could not prepare the file.'));
+      reader.readAsDataURL(blob);
+    });
   }
 
   function cap(v) { return v ? v[0].toUpperCase() + v.slice(1) : ''; }

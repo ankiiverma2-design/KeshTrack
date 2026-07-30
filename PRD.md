@@ -4,9 +4,9 @@
 |---|---|
 | **Product** | KeshTrack — AI-assisted hair health analysis & progress tracking |
 | **Document owner** | Product |
-| **Status** | v1.2 prototype (PWA, reminders, alignment, on-device ML, quality check, report/export, encrypted sync) |
+| **Status** | v1.3 prototype (native Android app + complete PWA feature set) |
 | **Last updated** | 30 July 2026 |
-| **Platform (MVP)** | Installable mobile-first PWA using HTML/CSS/JS and on-device MediaPipe ML |
+| **Platform (MVP)** | Native Android app (API 26+) plus installable mobile-first PWA; shared HTML/CSS/JS runtime |
 
 ---
 
@@ -152,6 +152,16 @@ Knows he has pattern loss; on a treatment; wants to monitor and preserve.
 - **FR-37:** Sync merges remote and local by entry id (last-write-wins) so no device loses check-ins; sync runs on demand and best-effort after each save.
 - **FR-38:** Provide a "delete all local data" control.
 
+### 4.12 Native Android application
+- **FR-39:** Package KeshTrack as a native Android application supporting Android 8.0 (API 26) and newer.
+- **FR-40:** Bundle the complete app shell for immediate offline use and load it from a secure local HTTPS origin rather than `file://`.
+- **FR-41:** Integrate Android runtime camera permission, live WebView video capture, system image/document picker, and device-camera fallback without broad storage permission.
+- **FR-42:** Use native Android Sharesheet, Create Document, and Print Manager for report sharing, backup download, and Save-as-PDF.
+- **FR-43:** Schedule reboot-safe monthly notifications through Android AlarmManager; request notification permission on Android 13+ and deep-link notification taps to Capture.
+- **FR-44:** Android Back closes sheets/dialogs, then returns non-Home app views to Home before exiting.
+- **FR-45:** Stop the active camera stream when the Activity backgrounds and restore WebView state across configuration/process recreation.
+- **FR-46:** Keep web assets single-source: the Android Gradle build copies selected root web files into generated APK assets.
+
 ---
 
 ## 5. Non-functional requirements
@@ -162,7 +172,8 @@ Knows he has pattern loss; on a treatment; wants to monitor and preserve.
 | **Performance** | Analysis completes in < 1.5s on a mid-range phone. First paint < 1s on 3G. |
 | **Offline** | App shell fully functional offline after first load (installed PWA). ML runtime/model runtime-cached; heuristic fallback covers offline-first analysis. |
 | **Accessibility** | Legible contrast, tap targets ≥ 44px, semantic labels/ARIA on interactive elements. |
-| **Compatibility** | Modern mobile browsers (Chrome/Safari/Firefox). Live camera, notifications, and service worker require HTTPS or localhost. |
+| **Compatibility** | Native Android 8.0+ (API 26–35 target) plus modern mobile browsers (Chrome/Safari/Firefox). Web camera/service worker require HTTPS or localhost. |
+| **Android security** | No cleartext HTTP, no broad storage permission, strict local-origin navigation, private ContentProvider exports, Android Auto Backup disabled for health/photo data. |
 | **Footprint** | No bundled runtime dependencies; MediaPipe ML runtime/model loaded on demand from a pinned CDN and cached. Static assets deployable to any static host. |
 | **Data safety** | Graceful handling of storage quota (trim oldest photo data, never crash). |
 | **Consistency** | Same photo + answers must always yield the same score (deterministic). |
@@ -192,8 +203,15 @@ Knows he has pattern loss; on a treatment; wants to monitor and preserve.
 
 ## 7. Technical architecture (MVP)
 
-- **Stack:** Static HTML + CSS + vanilla JS (no build step, no framework). Chosen for reliability, offline support, and easy free hosting.
-- **Modules:**
+- **Stack:** Shared static HTML + CSS + vanilla JS runtime. Web deployment is buildless; native Android uses a Java/Gradle WebView shell.
+- **Android shell (`android/`):**
+  - Java Activity + hardened WebView; min API 26, compile/target API 35.
+  - Root runtime files are copied into generated APK assets by Gradle, preserving one source of truth.
+  - Assets are served at `https://appassets.androidplatform.net/web/…` through a strict asset interceptor; cleartext and `file://` access are disabled.
+  - Native JS bridge handles share/download/print and reminder scheduling only while the trusted app origin is loaded.
+  - AlarmManager/receivers provide reboot-safe reminders; a private ContentProvider handles camera and Sharesheet files.
+  - The embedded Android shell skips redundant PWA installation/service-worker behavior; bundled assets provide offline startup.
+- **Web modules:**
   - `storage.js` — persistence (localStorage), reminder settings, image/video processing to thumbnail + pixel buffer (shared square crop).
   - `analysis.js` — questionnaire schema, deterministic image analysis (coverage/texture/uniformity), scoring, stage estimation, tips. Serves as the **fallback engine**.
   - `ml.js` — MediaPipe hair-segmentation adapter (primary engine); returns the same metric contract and falls back to `analysis.js` on any failure.
