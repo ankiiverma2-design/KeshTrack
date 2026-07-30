@@ -2,6 +2,8 @@
 
 Native Android packaging for the KeshTrack application. It uses a hardened Android `WebView` shell around the same web code used by the PWA, while supplying native Android integrations where embedded WebView APIs are incomplete.
 
+For the remaining work on another Windows, macOS, or Linux computer—including SDK setup, debug compilation, device acceptance testing, release signing, Play Console preparation, troubleshooting, and handoff completion criteria—follow [`HANDOFF.md`](./HANDOFF.md).
+
 ## Requirements
 
 - Android Studio with JDK 17

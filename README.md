@@ -24,7 +24,7 @@ Photos and health answers remain on the device. The MediaPipe model runs locally
 
 A native Android project is included in [`android/`](./android). It packages the same KeshTrack web runtime and adds native camera/file permissions, Android Sharesheet, Save-as-PDF printing, document backup/restore, reboot-safe monthly notifications, lifecycle cleanup, and Android Back navigation.
 
-**Supported:** Android 8.0 (API 26) and newer. See [`android/README.md`](./android/README.md) for Android Studio setup, debug APK, signed release APK, and Play Store AAB instructions.
+**Supported:** Android 8.0 (API 26) and newer. See [`android/README.md`](./android/README.md) for Android Studio setup, debug APK, signed release APK, and Play Store AAB instructions. Use the [`Android continuation checklist`](./android/HANDOFF.md) when moving the project to another Windows, macOS, or Linux development computer for compilation, device testing, signing, and store release.
 
 ```bash
 cd android
