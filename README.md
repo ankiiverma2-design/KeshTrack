@@ -15,6 +15,9 @@ Photos and health answers remain on the device. The MediaPipe model runs locally
 - **Progress tracking:** score chart, first/latest photo comparison, and a complete check-in timeline.
 - **Installable PWA:** home-screen installation, app icons, standalone display, and offline app-shell caching.
 - **Monthly reminders:** opt-in in-app reminders and device notifications, with best-effort Periodic Background Sync where browsers support it.
+- **Photo quality auto-check:** every photo is scored for brightness, contrast, sharpness/blur, and clipping, with plain-language fixes before you analyze.
+- **Shareable progress report:** one-tap share of a summary image (Web Share on Android), a printable PDF report, and JSON backup/restore.
+- **Encrypted cloud sync (optional):** point the app at any GET/PUT storage URL; data is AES-GCM encrypted in the browser (PBKDF2 key) before upload, so the host only stores ciphertext. Merge is last-write-wins by id across devices.
 - **Private by default:** no account or backend; thumbnails, answers, scores, and reminder settings stay local.
 
 ## Run locally
@@ -45,10 +48,13 @@ manifest.webmanifest   PWA metadata and icons
 sw.js                  Offline cache, notification click, periodic reminder support
 icons/                 Standard, maskable, Apple touch, and favicon PNGs
 js/
-  storage.js           Local persistence and consistent image/video cropping
+  storage.js           Local persistence, export/import/merge, and image/video cropping
   analysis.js          Questionnaire, scoring, tips, and heuristic fallback
+  quality.js           Photo brightness/contrast/sharpness/clipping auto-check
   ml.js                MediaPipe hair-segmentation adapter
-  app.js               UI, live camera, installation, reminders, and progress
+  report.js            Share image, printable PDF report, JSON backup/restore
+  sync.js              Optional end-to-end encrypted cloud sync (Web Crypto)
+  app.js               UI, live camera, installation, reminders, report, sync
 PRD.md                 Full product requirements document
 tools/gen-icons.js     Zero-dependency icon generator
 ```

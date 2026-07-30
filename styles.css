@@ -420,3 +420,50 @@ html, body {
   .feature-card .btn { grid-column: 1 / -1; width: 100%; }
   .ghost-controls { align-items: flex-start; flex-direction: column; }
 }
+
+
+/* ---------------- Header actions ---------------- */
+.header-actions { display: flex; gap: 8px; }
+
+/* ---------------- Photo quality banner ---------------- */
+.photo-quality {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.photo-quality.good { background: #ecfdf5; color: #047857; }
+.photo-quality.warn { background: #fffbeb; color: #b45309; }
+.photo-quality.bad { background: #fef2f2; color: #b91c1c; }
+.photo-quality .q-score { margin-left: auto; opacity: .7; font-variant-numeric: tabular-nums; }
+
+/* ---------------- Progress actions ---------------- */
+.progress-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 4px; }
+
+/* ---------------- Settings sheet ---------------- */
+.settings-block { margin-bottom: 22px; }
+.settings-block h4 { margin: 0 0 6px; font-size: 15px; }
+.settings-block.danger { margin-top: 8px; }
+.settings-hint { font-size: 12px; color: var(--ink-soft); margin: 0 0 12px; line-height: 1.5; }
+.settings-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.settings-row .btn { flex: 1; }
+.tag-optional {
+  font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px;
+  background: var(--surface-2); color: var(--ink-faint); padding: 2px 7px; border-radius: 999px; vertical-align: middle;
+}
+.field-label { display: block; font-size: 12px; color: var(--ink-soft); font-weight: 600; margin: 10px 0 4px; }
+.field-input {
+  width: 100%; border: 1px solid var(--line); border-radius: 10px;
+  padding: 11px 12px; font-size: 14px; font-family: inherit; background: var(--surface-2); color: var(--ink);
+}
+.field-input:focus { outline: none; border-color: var(--teal-700); background: #fff; }
+.sync-status { font-size: 12px; margin: 10px 0 0; min-height: 16px; line-height: 1.4; }
+.sync-status.ok { color: var(--green); }
+.sync-status.err { color: var(--red); }
+.sync-status.busy { color: var(--ink-soft); }
+.btn-block.btn-ghost { color: var(--red); }

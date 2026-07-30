@@ -22,7 +22,10 @@
       <div class="brand">
         <span class="brand-mark">Kesh</span><span class="brand-mark accent">Track</span>
       </div>
-      <button id="btn-info" class="icon-btn" aria-label="About & disclaimer">ⓘ</button>
+      <div class="header-actions">
+        <button id="btn-settings" class="icon-btn" aria-label="Settings, backup & sync">⚙︎</button>
+        <button id="btn-info" class="icon-btn" aria-label="About & disclaimer">ⓘ</button>
+      </div>
     </header>
 
     <!-- ===================== VIEWS ===================== -->
@@ -114,6 +117,8 @@
             </div>
           </div>
 
+          <div id="photo-quality" class="photo-quality hidden" role="status"></div>
+
           <div id="ghost-controls" class="ghost-controls hidden">
             <label class="ghost-toggle">
               <input id="toggle-ghost" type="checkbox" checked />
@@ -203,6 +208,11 @@
         </div>
 
         <div id="progress-content" class="hidden">
+          <div class="progress-actions">
+            <button id="btn-share-report" class="btn btn-primary btn-compact">📤 Share report</button>
+            <button id="btn-print-report" class="btn btn-secondary btn-compact">🧾 Save PDF</button>
+          </div>
+
           <div class="card">
             <h3 class="card-title">Hair score over time</h3>
             <div id="chart" class="chart"></div>
@@ -246,10 +256,51 @@
 
   </div>
 
+    <!-- ===================== SETTINGS SHEET ===================== -->
+    <div id="settings-sheet" class="modal hidden">
+      <div class="modal-card">
+        <h3>Settings</h3>
+
+        <section class="settings-block">
+          <h4>Backup &amp; restore</h4>
+          <p class="settings-hint">Save all your check-ins to a file, or restore them on another device. Fully offline.</p>
+          <div class="settings-row">
+            <button id="btn-backup" class="btn btn-secondary btn-compact">⬇︎ Download backup</button>
+            <label class="btn btn-secondary btn-compact">⬆︎ Restore
+              <input id="input-restore" type="file" accept="application/json,.json" hidden />
+            </label>
+          </div>
+        </section>
+
+        <section class="settings-block">
+          <h4>Encrypted cloud sync <span class="tag-optional">optional</span></h4>
+          <p class="settings-hint">Sync across devices via any storage URL that supports GET/PUT. Your data is encrypted in this browser first, so the host only ever sees ciphertext.</p>
+          <label class="field-label" for="sync-endpoint">Sync URL</label>
+          <input id="sync-endpoint" class="field-input" type="url" placeholder="https://your-store.example/keshtrack" />
+          <label class="field-label" for="sync-passphrase">Passphrase</label>
+          <input id="sync-passphrase" class="field-input" type="password" placeholder="Used to encrypt your data" autocomplete="off" />
+          <div class="settings-row">
+            <button id="btn-sync-now" class="btn btn-primary btn-compact">🔄 Sync now</button>
+            <button id="btn-sync-disconnect" class="btn btn-ghost btn-compact">Disconnect</button>
+          </div>
+          <p id="sync-status" class="sync-status"></p>
+        </section>
+
+        <section class="settings-block danger">
+          <button id="btn-clear-data" class="btn btn-ghost btn-block">Delete all data on this device</button>
+        </section>
+
+        <button id="btn-settings-close" class="btn btn-primary btn-block">Done</button>
+      </div>
+    </div>
+
   <!-- ===================== SCRIPTS ===================== -->
   <script src="js/storage.js"></script>
   <script src="js/analysis.js"></script>
+  <script src="js/quality.js"></script>
   <script src="js/ml.js"></script>
+  <script src="js/report.js"></script>
+  <script src="js/sync.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

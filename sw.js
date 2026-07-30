@@ -1,5 +1,5 @@
 /* KeshTrack service worker — offline app shell + best-effort reminders. */
-const CACHE = 'keshtrack-shell-v2';
+const CACHE = 'keshtrack-shell-v3';
 const RUNTIME_CACHE = 'keshtrack-ml-v1';
 const APP_SHELL = [
   './',
@@ -8,7 +8,10 @@ const APP_SHELL = [
   './manifest.webmanifest',
   './js/storage.js',
   './js/analysis.js',
+  './js/quality.js',
   './js/ml.js',
+  './js/report.js',
+  './js/sync.js',
   './js/app.js',
   './icons/favicon-32.png',
   './icons/icon-192.png',

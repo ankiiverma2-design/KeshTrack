@@ -4,7 +4,7 @@
 |---|---|
 | **Product** | KeshTrack — AI-assisted hair health analysis & progress tracking |
 | **Document owner** | Product |
-| **Status** | v1.1 prototype (PWA, reminders, alignment, and on-device ML complete) |
+| **Status** | v1.2 prototype (PWA, reminders, alignment, on-device ML, quality check, report/export, encrypted sync) |
 | **Last updated** | 30 July 2026 |
 | **Platform (MVP)** | Installable mobile-first PWA using HTML/CSS/JS and on-device MediaPipe ML |
 
@@ -140,6 +140,18 @@ Knows he has pattern loss; on a treatment; wants to monitor and preserve.
 - **FR-29:** With notification permission granted, show a device notification when due; always show an in-app "due now" state on Home regardless of permission.
 - **FR-30:** Reminders re-schedule automatically after each saved check-in. Notification tap opens the app directly into the capture flow.
 
+### 4.10 Photo quality auto-check
+- **FR-31:** After a photo is added, automatically assess brightness, contrast, sharpness/blur, and shadow/highlight clipping and show a pass/warn/fail banner with a plain-language fix.
+- **FR-32:** Store a lightweight quality summary (level + score) with each saved check-in.
+
+### 4.11 Report, export & sync
+- **FR-33:** Generate a shareable summary image; use the Web Share API where available, otherwise download it.
+- **FR-34:** Generate a printable report (save as PDF) listing check-in history and latest guidance.
+- **FR-35:** Download a full JSON backup and restore it (merge or replace) on any device — fully offline.
+- **FR-36:** Optional cloud sync to a user-configured GET/PUT URL. Data is encrypted client-side (AES-GCM, PBKDF2-derived key) before upload; the host stores only ciphertext.
+- **FR-37:** Sync merges remote and local by entry id (last-write-wins) so no device loses check-ins; sync runs on demand and best-effort after each save.
+- **FR-38:** Provide a "delete all local data" control.
+
 ---
 
 ## 5. Non-functional requirements
@@ -230,13 +242,14 @@ Photo analysis + questionnaire + score/stage + personalized tips + progress trac
 ### Phase 2 — Retention & polish
 - PWA install + offline caching. **Done.**
 - Monthly check-in reminders / notifications. **Done.**
-- Improved photo guidance — live-camera alignment overlay + previous-photo ghost. **Done** (quality/lighting auto-check still pending).
-- Export/share progress report. *Pending.*
+- Improved photo guidance — live-camera alignment overlay + previous-photo ghost. **Done.**
+- Photo quality / lighting auto-check. **Done.**
+- Export/share progress report (share image, printable PDF, JSON backup/restore). **Done.**
 
-### Phase 3 — Intelligence
+### Phase 3 — Intelligence & sync
 - On-device ML analysis via MediaPipe hair segmentation, with heuristic fallback. **Done.**
+- Optional end-to-end encrypted cloud sync to a user-configured endpoint. **Done** (managed accounts/hosted backend still pending).
 - Custom-trained hair-loss model + calibration against clinical labels. *Pending (needs dataset).*
-- Optional secure cloud sync + accounts. *Pending.*
 - Trend insights and predictions. *Pending.*
 
 ### Phase 4 — Ecosystem (business)

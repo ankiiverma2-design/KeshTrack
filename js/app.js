@@ -15,6 +15,7 @@
     previousThumb: null,
     ghostEnabled: true,
     cameraStream: null,
+    quality: null,
   };
 
   let deferredInstallPrompt = null;
@@ -316,6 +317,8 @@
     $('#toggle-ghost').checked = true;
     $('#ghost-opacity').value = '35';
     $('#photo-ghost').style.opacity = '0.35';
+    $('#photo-quality').classList.add('hidden');
+    draft.quality = null;
     $$('#region-chips .chip').forEach((chip, index) => chip.classList.toggle('active', index === 0));
     updateAlignment('hairline');
     renderQuiz();
@@ -404,7 +407,23 @@
     current.classList.remove('hidden');
     $('#photo-placeholder').classList.add('hidden');
     updateGhostVisibility();
+    renderQuality(imageData);
     updateAnalyzeState();
+  }
+
+  function renderQuality(imageData) {
+    const banner = $('#photo-quality');
+    try {
+      const result = Quality.check(imageData);
+      draft.quality = result;
+      banner.className = 'photo-quality ' + result.level;
+      const icon = result.level === 'good' ? '✓' : result.level === 'warn' ? '!' : '⚠';
+      banner.innerHTML = `<span>${icon}</span><span>${result.message}</span><span class="q-score">${result.score}</span>`;
+      banner.classList.remove('hidden');
+    } catch (error) {
+      console.warn('Quality check failed', error);
+      banner.classList.add('hidden');
+    }
   }
 
   async function handleFile(file) {
@@ -535,6 +554,7 @@
     Store.save({
       id: Store.newId(),
       ts: timestamp,
+      updatedAt: timestamp,
       thumb: draft.thumb,
       region: draft.region,
       hairScore: result.hairScore,
@@ -542,12 +562,138 @@
       stage: result.stage,
       metrics: result.metrics,
       analysisEngine: result.metrics.engine || 'heuristic',
+      quality: draft.quality ? { level: draft.quality.level, score: draft.quality.score } : null,
       tips: result.tips,
       answers: draft.answers,
     });
     scheduleNextReminder(timestamp);
     toast('Saved to your timeline ✓');
     showView('progress');
+    maybeAutoSync();
+  }
+
+  async function maybeAutoSync() {
+    if (!Sync.isConfigured()) return;
+    try {
+      await Sync.run();
+      renderSyncStatus();
+    } catch (error) {
+      console.warn('Auto-sync failed', error);
+    }
+  }
+
+  /* ============================================================
+     REPORT & SHARING
+     ============================================================ */
+  async function shareReport() {
+    if (!Store.all().length) { toast('Add a check-in first'); return; }
+    try {
+      const result = await Report.share();
+      if (result.aborted) return;
+      if (result.method === 'download') toast('Report image downloaded');
+      else if (result.method === 'share-text') toast('Shared — image also downloaded');
+    } catch (error) {
+      console.error(error);
+      toast(error.message || 'Could not share the report');
+    }
+  }
+
+  function printReport() {
+    if (!Store.all().length) { toast('Add a check-in first'); return; }
+    try {
+      Report.openPrintable();
+    } catch (error) {
+      toast(error.message || 'Could not open the report');
+    }
+  }
+
+  /* ============================================================
+     SETTINGS, BACKUP & SYNC
+     ============================================================ */
+  function openSettings() {
+    const sync = Store.getSyncSettings();
+    $('#sync-endpoint').value = sync.endpoint || '';
+    $('#sync-passphrase').value = sync.passphrase || '';
+    renderSyncStatus();
+    $('#settings-sheet').classList.remove('hidden');
+  }
+
+  function renderSyncStatus() {
+    const status = $('#sync-status');
+    const sync = Store.getSyncSettings();
+    if (!sync.endpoint || !sync.passphrase) {
+      status.className = 'sync-status';
+      status.textContent = 'Not connected. Add a URL and passphrase, then Sync now.';
+    } else if (sync.lastSyncedAt) {
+      status.className = 'sync-status ok';
+      status.textContent = `Connected · last synced ${fmtDateTime(sync.lastSyncedAt)}`;
+    } else {
+      status.className = 'sync-status';
+      status.textContent = 'Connected. Tap Sync now to push and pull.';
+    }
+  }
+
+  function backupData() {
+    if (!Store.all().length) { toast('Nothing to back up yet'); return; }
+    const result = Report.downloadBackup();
+    toast(`Backup saved (${result.count} check-ins)`);
+  }
+
+  async function restoreData(file) {
+    if (!file) return;
+    try {
+      const result = await Report.restoreFromFile(file, 'merge');
+      toast(`Restored ✓ (${result.added} new, ${result.updated} updated)`);
+      renderHome();
+    } catch (error) {
+      console.error(error);
+      toast(error.message || 'Could not restore that file');
+    }
+  }
+
+  async function syncNow() {
+    const endpoint = $('#sync-endpoint').value.trim();
+    const passphrase = $('#sync-passphrase').value;
+    if (!endpoint || !passphrase) { toast('Add both a URL and a passphrase'); return; }
+
+    Sync.configure({ endpoint, passphrase });
+    const status = $('#sync-status');
+    const button = $('#btn-sync-now');
+    status.className = 'sync-status busy';
+    status.textContent = 'Syncing…';
+    button.disabled = true;
+    try {
+      const result = await Sync.run();
+      status.className = 'sync-status ok';
+      status.textContent = `Synced ✓ ${result.pulledNew} new pulled · ${result.total} total`;
+      renderHome();
+    } catch (error) {
+      console.error(error);
+      status.className = 'sync-status err';
+      status.textContent = error.message || 'Sync failed';
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  function disconnectSync() {
+    Sync.disconnect();
+    $('#sync-passphrase').value = '';
+    renderSyncStatus();
+    toast('Cloud sync disconnected');
+  }
+
+  function clearAllData() {
+    if (!confirm('Delete ALL check-ins and settings on this device? This cannot be undone.')) return;
+    Store.clear();
+    Store.saveReminderSettings({ enabled: false, nextDueAt: null, lastNotifiedAt: null });
+    $('#settings-sheet').classList.add('hidden');
+    toast('All local data deleted');
+    showView('home');
+  }
+
+  function fmtDateTime(ts) {
+    return new Date(ts).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   }
 
   /* ============================================================
@@ -704,6 +850,25 @@
     $('#modal').addEventListener('click', (event) => {
       if (event.target.id === 'modal') $('#modal').classList.add('hidden');
     });
+
+    // report & sharing
+    $('#btn-share-report').addEventListener('click', shareReport);
+    $('#btn-print-report').addEventListener('click', printReport);
+
+    // settings sheet
+    $('#btn-settings').addEventListener('click', openSettings);
+    $('#btn-settings-close').addEventListener('click', () => $('#settings-sheet').classList.add('hidden'));
+    $('#settings-sheet').addEventListener('click', (event) => {
+      if (event.target.id === 'settings-sheet') $('#settings-sheet').classList.add('hidden');
+    });
+    $('#btn-backup').addEventListener('click', backupData);
+    $('#input-restore').addEventListener('change', (event) => {
+      restoreData(event.target.files[0]);
+      event.target.value = '';
+    });
+    $('#btn-sync-now').addEventListener('click', syncNow);
+    $('#btn-sync-disconnect').addEventListener('click', disconnectSync);
+    $('#btn-clear-data').addEventListener('click', clearAllData);
 
     navigator.serviceWorker?.addEventListener('message', (event) => {
       if (event.data?.type === 'OPEN_CAPTURE') showView('capture');
