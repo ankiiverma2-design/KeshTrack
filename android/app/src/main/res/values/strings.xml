@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">KeshTrack</string>
+    <string name="notification_channel_name">Monthly check-ins</string>
+    <string name="notification_channel_description">Reminders to take your monthly KeshTrack photo</string>
+</resources>

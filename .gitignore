@@ -13,3 +13,12 @@ tmp/
 
 # Dependencies (none needed, but just in case)
 node_modules/
+
+
+# Android / Gradle
+.gradle/
+**/build/
+local.properties
+*.jks
+*.keystore
+captures/

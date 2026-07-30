@@ -20,7 +20,20 @@ Photos and health answers remain on the device. The MediaPipe model runs locally
 - **Encrypted cloud sync (optional):** point the app at any GET/PUT storage URL; data is AES-GCM encrypted in the browser (PBKDF2 key) before upload, so the host only stores ciphertext. Merge is last-write-wins by id across devices.
 - **Private by default:** no account or backend; thumbnails, answers, scores, and reminder settings stay local.
 
-## Run locally
+## Native Android app
+
+A native Android project is included in [`android/`](./android). It packages the same KeshTrack web runtime and adds native camera/file permissions, Android Sharesheet, Save-as-PDF printing, document backup/restore, reboot-safe monthly notifications, lifecycle cleanup, and Android Back navigation.
+
+**Supported:** Android 8.0 (API 26) and newer. See [`android/README.md`](./android/README.md) for Android Studio setup, debug APK, signed release APK, and Play Store AAB instructions.
+
+```bash
+cd android
+./gradlew assembleDebug
+```
+
+The debug APK is created at `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+## Run as a web app
 
 There is no build step. Serve the repository over HTTP because the service worker, notifications, and camera require `localhost` or HTTPS:
 
@@ -57,6 +70,7 @@ js/
   app.js               UI, live camera, installation, reminders, report, sync
 PRD.md                 Full product requirements document
 tools/gen-icons.js     Zero-dependency icon generator
+android/               Native Android Studio/Gradle project (bundles root web files at build time)
 ```
 
 ## How analysis works
