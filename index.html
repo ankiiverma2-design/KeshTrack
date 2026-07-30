@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>KeshTrack — Hair Health Tracker</title>
+  <meta name="description" content="AI-assisted hair loss analysis and progress tracking for everyone." />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧑‍🦱</text></svg>" />
+</head>
+<body>
+  <div id="app">
+
+    <!-- ===================== HEADER ===================== -->
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-mark">Kesh</span><span class="brand-mark accent">Track</span>
+      </div>
+      <button id="btn-info" class="icon-btn" aria-label="About & disclaimer">ⓘ</button>
+    </header>
+
+    <!-- ===================== VIEWS ===================== -->
+    <main id="views">
+
+      <!-- ---------- HOME ---------- -->
+      <section id="view-home" class="view active">
+        <div class="hero">
+          <div class="hero-score-wrap">
+            <div id="home-score-ring" class="score-ring" style="--pct:0">
+              <div class="score-ring-inner">
+                <span id="home-score" class="score-num">—</span>
+                <span class="score-label">Hair Score</span>
+              </div>
+            </div>
+          </div>
+          <p id="home-tagline" class="hero-tagline">Track your hair health over time.</p>
+        </div>
+
+        <div id="home-empty" class="empty-state">
+          <div class="empty-emoji">📸</div>
+          <h2>Start your hair journey</h2>
+          <p>Take your first photo to get an instant hair health analysis and begin tracking your progress.</p>
+        </div>
+
+        <div id="home-summary" class="hidden">
+          <div class="stat-row">
+            <div class="stat-card">
+              <span class="stat-value" id="stat-entries">0</span>
+              <span class="stat-key">Check-ins</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-value" id="stat-stage">—</span>
+              <span class="stat-key">Est. Stage</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-value" id="stat-trend">—</span>
+              <span class="stat-key">Trend</span>
+            </div>
+          </div>
+          <div class="card">
+            <h3 class="card-title">Latest tips for you</h3>
+            <ul id="home-tips" class="tips-list"></ul>
+          </div>
+        </div>
+
+        <button id="btn-new-checkin" class="btn btn-primary btn-block">
+          + New Check-in
+        </button>
+      </section>
+
+      <!-- ---------- CAPTURE ---------- -->
+      <section id="view-capture" class="view">
+        <h2 class="view-title">New Check-in</h2>
+
+        <div class="step" id="step-photo">
+          <h3 class="step-title"><span class="step-num">1</span> Add a photo</h3>
+          <p class="hint">For consistent tracking, take the photo of the <strong>same area</strong> (hairline or crown) each time, in good light, hair dry.</p>
+
+          <div id="photo-preview" class="photo-preview">
+            <div class="photo-placeholder">
+              <span>🧑‍🦱</span>
+              <p>No photo yet</p>
+            </div>
+          </div>
+
+          <div class="photo-actions">
+            <label class="btn btn-secondary">
+              📷 Camera
+              <input id="input-camera" type="file" accept="image/*" capture="environment" hidden />
+            </label>
+            <label class="btn btn-secondary">
+              🖼️ Gallery
+              <input id="input-gallery" type="file" accept="image/*" hidden />
+            </label>
+          </div>
+
+          <div class="region-select">
+            <span class="region-label">Area:</span>
+            <div class="chip-group" id="region-chips">
+              <button class="chip active" data-region="hairline">Hairline</button>
+              <button class="chip" data-region="crown">Crown</button>
+              <button class="chip" data-region="overall">Overall</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="step" id="step-quiz">
+          <h3 class="step-title"><span class="step-num">2</span> Quick questions</h3>
+          <div id="quiz-container"></div>
+        </div>
+
+        <button id="btn-analyze" class="btn btn-primary btn-block" disabled>Analyze my hair</button>
+      </section>
+
+      <!-- ---------- RESULT ---------- -->
+      <section id="view-result" class="view">
+        <div class="result-hero">
+          <div id="result-score-ring" class="score-ring lg" style="--pct:0">
+            <div class="score-ring-inner">
+              <span id="result-score" class="score-num">—</span>
+              <span class="score-label">/ 100</span>
+            </div>
+          </div>
+          <div class="result-headline">
+            <span id="result-band" class="band-badge">—</span>
+            <p id="result-stage" class="result-stage">—</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">What we looked at</h3>
+          <div id="result-breakdown" class="breakdown"></div>
+          <p class="micro-disclaimer">This is an automated wellness estimate from your photo &amp; answers — not a medical diagnosis.</p>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Your personalized plan</h3>
+          <ul id="result-tips" class="tips-list"></ul>
+        </div>
+
+        <div class="result-actions">
+          <button id="btn-save-entry" class="btn btn-primary btn-block">Save to my timeline</button>
+          <button id="btn-discard" class="btn btn-ghost btn-block">Discard</button>
+        </div>
+      </section>
+
+      <!-- ---------- PROGRESS ---------- -->
+      <section id="view-progress" class="view">
+        <h2 class="view-title">Progress</h2>
+
+        <div id="progress-empty" class="empty-state">
+          <div class="empty-emoji">📈</div>
+          <h2>No history yet</h2>
+          <p>Your saved check-ins and score trend will show up here.</p>
+        </div>
+
+        <div id="progress-content" class="hidden">
+          <div class="card">
+            <h3 class="card-title">Hair score over time</h3>
+            <div id="chart" class="chart"></div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">Compare photos</h3>
+            <div id="compare" class="compare"></div>
+          </div>
+
+          <h3 class="section-heading">History</h3>
+          <div id="timeline" class="timeline"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ===================== BOTTOM NAV ===================== -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-nav="home">
+        <span class="nav-icon">🏠</span><span class="nav-text">Home</span>
+      </button>
+      <button class="nav-btn nav-cta" data-nav="capture">
+        <span class="nav-icon">＋</span>
+      </button>
+      <button class="nav-btn" data-nav="progress">
+        <span class="nav-icon">📈</span><span class="nav-text">Progress</span>
+      </button>
+    </nav>
+
+    <!-- ===================== MODAL ===================== -->
+    <div id="modal" class="modal hidden">
+      <div class="modal-card">
+        <h3>About KeshTrack</h3>
+        <p>KeshTrack helps anyone monitor hair health over time using photo-based analysis and simple check-ins. Guidance adapts to your lifestyle factors — water hardness, diet, climate, stress and hair-care habits.</p>
+        <p class="warn"><strong>Not medical advice.</strong> Scores are automated estimates for self-tracking only. For diagnosis or treatment (e.g. minoxidil, finasteride), please consult a qualified dermatologist.</p>
+        <p class="warn">Your photos and data stay <strong>on this device</strong> only.</p>
+        <button id="btn-modal-close" class="btn btn-primary btn-block">Got it</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===================== SCRIPTS ===================== -->
+  <script src="js/storage.js"></script>
+  <script src="js/analysis.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

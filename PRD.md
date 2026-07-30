@@ -1,0 +1,261 @@
+# KeshTrack — Product Requirements Document (PRD)
+
+| | |
+|---|---|
+| **Product** | KeshTrack — AI-assisted hair health analysis & progress tracking |
+| **Document owner** | Product |
+| **Status** | Draft v1.0 (MVP shipped as prototype) |
+| **Last updated** | 30 July 2026 |
+| **Platform (MVP)** | Mobile-first web app (PWA-ready), zero-dependency HTML/CSS/JS |
+
+---
+
+## 1. Overview
+
+### 1.1 Summary
+KeshTrack helps anyone experiencing hair thinning or loss to **understand, monitor, and act on** their hair health. Users take a photo of their scalp/hairline, answer a short check-in, and receive an instant **Hair Score (0–100)**, an estimated **thinning stage**, and a **personalized plan**. Over time, the app charts their progress with photo comparisons and score trends.
+
+The core promise: **turn an invisible, anxiety-inducing problem into something measurable and actionable — privately, and for free.**
+
+### 1.2 Problem statement
+Hair loss affects a large share of adults worldwide, yet most people:
+- Don't know if what they're seeing is normal shedding or real loss.
+- Have no objective, consistent way to track whether it's getting worse or better.
+- Waste money on random products with no baseline to measure results against.
+- Feel embarrassed to consult a doctor early, when treatment is most effective.
+
+Existing solutions are either expensive clinic consultations, product-selling funnels with limited transparency, or generic content with no personalization or tracking.
+
+### 1.3 Vision
+Become the trusted "personal hair health companion" — the first thing someone opens when they notice hair changes, and the tool they use monthly to stay on top of it. Analysis and tracking are the wedge; consultations, guided routines, and products are the long-term expansion.
+
+### 1.4 Goals & non-goals
+
+**Goals (MVP)**
+- Deliver an instant, consistent, explainable hair assessment from a photo + short questionnaire.
+- Let users track progress over time with charts and photo comparisons.
+- Provide safe, personalized, non-prescriptive guidance.
+- Work fully offline, privately, with no signup friction.
+
+**Non-goals (MVP)**
+- Medical diagnosis or prescribing medication.
+- Selling products or booking doctor consultations (future phase).
+- Social/community features.
+- Multi-user accounts or cloud sync.
+
+---
+
+## 2. Target users & personas
+
+### 2.1 Market
+Adults (primarily 18–50) noticing hair thinning or loss, of any gender, hair color, or ethnicity. Mobile-first, price-sensitive, privacy-conscious. Android-dominant in emerging markets; iOS relevant globally.
+
+### 2.2 Personas
+
+**Persona A — "Early Worrier" (Rahul, 27)**
+Just started seeing more hair on his pillow and a receding hairline. Anxious, googling constantly, doesn't know if it's serious. Wants reassurance + a clear yes/no on whether to act.
+- *Need:* Fast assessment, plain-language explanation, "what do I do now?"
+
+**Persona B — "Active Tracker" (Meera, 34)**
+Post-partum shedding; started a routine and wants to know if it's working.
+- *Need:* Objective before/after tracking, trend line, consistency reminders.
+
+**Persona C — "Long-term Manager" (Sanjay, 46)**
+Knows he has pattern loss; on a treatment; wants to monitor and preserve.
+- *Need:* Reliable monthly monitoring, stage tracking, early warning of change.
+
+---
+
+## 3. User stories
+
+**Assessment**
+- As a user, I can take or upload a photo of my hairline/crown so the app can analyze it.
+- As a user, I answer a few quick questions so my assessment is personalized.
+- As a user, I get a clear Hair Score, stage, and explanation of what was measured.
+- As a user, I get specific, safe tips based on my situation.
+
+**Tracking**
+- As a user, I can save a check-in to my private timeline.
+- As a user, I can see my score trend over time on a chart.
+- As a user, I can compare my first and latest photos side by side.
+- As a user, I can delete any check-in.
+
+**Trust & privacy**
+- As a user, I understand this is not medical advice.
+- As a user, I know my photos/data never leave my device.
+
+---
+
+## 4. Functional requirements
+
+### 4.1 Onboarding & disclaimer
+- **FR-1:** On first launch, show an About/disclaimer sheet stating: purpose, "not medical advice," and "data stays on device." User must acknowledge once.
+- **FR-2:** Disclaimer re-accessible any time via the header info button.
+
+### 4.2 Photo capture
+- **FR-3:** User can capture via device camera or select from gallery.
+- **FR-4:** Show guidance for consistent tracking (same area, good light, dry hair).
+- **FR-5:** User selects the area: **Hairline / Crown / Overall**.
+- **FR-6:** Image is downscaled and center-cropped to a square thumbnail for storage and analysis.
+
+### 4.3 Questionnaire
+- **FR-7:** Present a short questionnaire (8 questions): age group, daily shedding, family history, duration of thinning, scalp condition, stress/sleep, diet quality, water hardness.
+- **FR-8:** All questions must be answered before analysis is enabled; show progress (e.g. "3/8").
+
+### 4.4 Analysis engine
+- **FR-9:** Perform real image processing to compute: **coverage**, **texture/fullness**, **evenness/uniformity**, blended into a **photo density score**.
+- **FR-10:** The texture metric must be robust across hair colors (black, brown, blonde, grey) and skin tones.
+- **FR-11:** Combine photo density (65%) with questionnaire-derived risk (35%) into a final **Hair Score (1–99)**.
+- **FR-12:** Map score to a **band** (Excellent / Good / Fair / Needs attention) and an estimated **Stage (1–6)** referencing standard scales (Norwood–Hamilton / Ludwig), kept generic and inclusive.
+- **FR-13:** Show a transparent breakdown of what was measured (no black box).
+- **FR-14:** The analysis interface must be modular so the heuristic engine can be replaced by a trained ML model / vision API without changing downstream code.
+
+### 4.5 Personalized plan
+- **FR-15:** Generate tips based on score + answers (e.g. protein/iron, dandruff shampoo, hard-water rinse, stress/sleep, sun protection).
+- **FR-16:** When signs warrant, advise consulting a dermatologist; never prescribe medication, only mention treatments exist and require a doctor.
+
+### 4.6 Save & track
+- **FR-17:** User can save an assessment as a dated check-in with its photo thumbnail, score, stage, band, metrics, and answers.
+- **FR-18:** User can discard an assessment without saving.
+
+### 4.7 Progress view
+- **FR-19:** Show a **trend chart** of Hair Score over time.
+- **FR-20:** Show **before/after** comparison (first vs latest photo + scores).
+- **FR-21:** Show a **timeline** list of all check-ins with thumbnail, date, area, band, stage, score.
+- **FR-22:** User can delete individual check-ins (with confirmation).
+
+### 4.8 Home dashboard
+- **FR-23:** Show latest Hair Score (ring), number of check-ins, current stage, and trend vs previous check-in.
+- **FR-24:** Show top personalized tips.
+- **FR-25:** Empty state prompting the first check-in.
+
+---
+
+## 5. Non-functional requirements
+
+| Area | Requirement |
+|---|---|
+| **Privacy** | All photos and data stored locally (localStorage/IndexedDB). No network transmission of user images in MVP. Clear disclosure. |
+| **Performance** | Analysis completes in < 1.5s on a mid-range phone. First paint < 1s on 3G. |
+| **Offline** | Fully functional offline after first load (PWA target). |
+| **Accessibility** | Legible contrast, tap targets ≥ 44px, semantic labels/ARIA on interactive elements. |
+| **Compatibility** | Modern mobile browsers (Chrome/Safari/Firefox). Camera capture requires HTTPS or localhost. |
+| **Footprint** | Zero runtime dependencies; static assets deployable to any static host. |
+| **Data safety** | Graceful handling of storage quota (trim oldest photo data, never crash). |
+| **Consistency** | Same photo + answers must always yield the same score (deterministic). |
+
+---
+
+## 6. UX & design
+
+### 6.1 Information architecture
+- **Home** — score ring, stats, tips, primary CTA.
+- **Capture** — photo + area + questionnaire → Analyze.
+- **Result** — score, band, stage, breakdown, plan → Save/Discard.
+- **Progress** — trend chart, compare, timeline.
+- Persistent **bottom nav** (Home / + New Check-in / Progress) + header with brand and info.
+
+### 6.2 Design principles
+- Clean, calm, medical-adjacent but friendly (teal palette).
+- Mobile-first, single-column, thumb-reachable actions.
+- Transparency over magic — always explain the score.
+- Reduce anxiety: encouraging, non-judgmental tone.
+
+### 6.3 Key flows
+1. **First-time:** Open → disclaimer → Home (empty) → New Check-in → photo → area → questions → Analyze → Result → Save → Progress.
+2. **Returning:** Open → Home (latest score + trend) → New Check-in → … → Progress (updated chart).
+
+---
+
+## 7. Technical architecture (MVP)
+
+- **Stack:** Static HTML + CSS + vanilla JS (no build step, no framework). Chosen for zero-dependency reliability, offline support, and easy free hosting.
+- **Modules:**
+  - `storage.js` — persistence (localStorage), image processing to thumbnail + pixel buffer.
+  - `analysis.js` — questionnaire schema, image analysis (coverage/texture/uniformity), scoring, stage estimation, tip generation. **Swap-in ready** for an ML model.
+  - `app.js` — view routing, capture, quiz, result rendering, progress charts.
+  - `styles.css` — design system.
+  - `index.html` — app shell and views.
+- **Analysis method (MVP):** Transparent, rule-based image processing (brightness-relative coverage, Sobel-lite gradient texture, grid-based uniformity) blended with weighted questionnaire risk. Deterministic and explainable.
+
+---
+
+## 8. Analytics & success metrics
+
+> Note: analytics require an opt-in and a backend; not in MVP. Defined here for planning.
+
+**North Star:** Number of users completing ≥ 2 check-ins within 60 days (proves the tracking loop works).
+
+| Metric | Target (post-launch) |
+|---|---|
+| Activation: complete 1st analysis | ≥ 70% of new users |
+| Retention: ≥ 2 check-ins in 60 days | ≥ 30% |
+| Monthly re-engagement | ≥ 25% return within 30 days |
+| Assessment completion rate | ≥ 85% (photo + all questions) |
+| Median time to first result | < 90 seconds |
+
+---
+
+## 9. Risks & mitigations
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| Heuristic accuracy limited vs real ML | Medium | Position as "estimate/self-tracking," keep engine modular for ML upgrade, emphasize relative trend over absolute score. |
+| Users treat it as medical diagnosis | High | Prominent, repeated disclaimers; steer to dermatologist for treatment. |
+| Inconsistent photos skew trend | Medium | Capture guidance; area selection; future: auto-alignment/quality checks. |
+| Privacy concerns | High | Local-only storage in MVP; explicit disclosure; no image upload. |
+| Storage quota limits | Low | Thumbnail downscaling; graceful trimming. |
+| Diverse hair/skin fairness | High | Color-agnostic texture metric weighted highest; test across tones. |
+
+---
+
+## 10. Release plan
+
+### Phase 1 — MVP (current)
+Photo analysis + questionnaire + score/stage + personalized tips + progress tracking (chart, compare, timeline), local-only, disclaimer. **Status: prototype complete.**
+
+### Phase 2 — Retention & polish
+- PWA install + offline caching.
+- Monthly check-in reminders / notifications.
+- Improved photo guidance (alignment overlay, quality/lighting check).
+- Export/share progress report.
+
+### Phase 3 — Intelligence
+- Replace heuristic with trained ML model / vision API for density + stage.
+- Optional secure cloud sync + accounts.
+- Trend insights and predictions.
+
+### Phase 4 — Ecosystem (business)
+- Dermatologist tele-consult integration.
+- Personalized routine builder + reminders.
+- Curated products / subscription commerce.
+
+---
+
+## 11. Open questions
+- Which markets/languages to prioritize for localization first?
+- Cloud sync: opt-in from Phase 2, or hold until accounts (Phase 3)?
+- Monetization sequencing — ads vs premium tracking vs commerce vs consults?
+- What clinical validation is needed before making stronger accuracy claims?
+- Regulatory posture (wellness vs medical device) per target market?
+
+---
+
+## 12. Appendix
+
+### 12.1 Scoring model (MVP)
+- **Photo density** = `texture·0.5 + coverage·0.35 + uniformity·0.15`
+- **Questionnaire risk** normalized 0–1 from weighted option risks.
+- **Hair Score** = `density·0.65 + (1 − risk)·100·0.35`, clamped 1–99.
+- **Bands:** ≥80 Excellent · ≥65 Good · ≥48 Fair · else Needs attention.
+- **Stage (1–6):** derived from Hair Score thresholds, annotated with the selected area.
+
+### 12.2 Glossary
+- **Coverage** — share of frame occupied by hair (brightness-relative).
+- **Texture** — fine edge/detail density; color-agnostic fullness proxy.
+- **Uniformity** — evenness of coverage across the frame (inverse of patchiness).
+- **Stage** — generic thinning stage referencing Norwood–Hamilton / Ludwig scales.
+
+---
+
+*This document describes the KeshTrack MVP prototype and its intended evolution. It is a living document and will be updated as the product matures.*
