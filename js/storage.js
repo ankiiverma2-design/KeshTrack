@@ -6,6 +6,7 @@
 
 const Store = (() => {
   const KEY = 'keshtrack.entries.v1';
+  const REMINDER_KEY = 'keshtrack.reminders.v1';
   const THUMB_SIZE = 256; // px, square — keeps localStorage small
 
   /** Read all entries (newest last). */
@@ -56,42 +57,70 @@ const Store = (() => {
     }
   }
 
-  /**
-   * Turn a File into a small square JPEG data URL for storage,
-   * and also return the ImageData for analysis.
-   * Resolves: { thumb, imageData, width, height }
-   */
+  /** Convert an image/video source into the canonical square crop. */
+  function processSource(source) {
+    const sourceWidth = source.videoWidth || source.naturalWidth || source.width;
+    const sourceHeight = source.videoHeight || source.naturalHeight || source.height;
+    if (!sourceWidth || !sourceHeight) throw new Error('Image source has no dimensions');
+
+    const canvas = document.createElement('canvas');
+    canvas.width = THUMB_SIZE;
+    canvas.height = THUMB_SIZE;
+    const ctx = canvas.getContext('2d');
+    const side = Math.min(sourceWidth, sourceHeight);
+    const sx = (sourceWidth - side) / 2;
+    const sy = (sourceHeight - side) / 2;
+    ctx.drawImage(source, sx, sy, side, side, 0, 0, THUMB_SIZE, THUMB_SIZE);
+    return {
+      thumb: canvas.toDataURL('image/jpeg', 0.8),
+      imageData: ctx.getImageData(0, 0, THUMB_SIZE, THUMB_SIZE),
+      width: THUMB_SIZE,
+      height: THUMB_SIZE,
+    };
+  }
+
+  /** Turn a File into a thumbnail and ImageData for analysis. */
   function processImage(file) {
     return new Promise((resolve, reject) => {
       const url = URL.createObjectURL(file);
       const img = new Image();
       img.onload = () => {
         URL.revokeObjectURL(url);
-
-        // --- Thumbnail (cover-cropped square) ---
-        const tc = document.createElement('canvas');
-        tc.width = THUMB_SIZE;
-        tc.height = THUMB_SIZE;
-        const tctx = tc.getContext('2d');
-        const side = Math.min(img.width, img.height);
-        const sx = (img.width - side) / 2;
-        const sy = (img.height - side) / 2;
-        tctx.drawImage(img, sx, sy, side, side, 0, 0, THUMB_SIZE, THUMB_SIZE);
-        const thumb = tc.toDataURL('image/jpeg', 0.8);
-
-        // --- Analysis buffer (also the square crop, raw pixels) ---
-        const imageData = tctx.getImageData(0, 0, THUMB_SIZE, THUMB_SIZE);
-
-        resolve({ thumb, imageData, width: THUMB_SIZE, height: THUMB_SIZE });
+        try { resolve(processSource(img)); } catch (error) { reject(error); }
       };
-      img.onerror = (e) => { URL.revokeObjectURL(url); reject(e); };
+      img.onerror = (error) => { URL.revokeObjectURL(url); reject(error); };
       img.src = url;
     });
+  }
+
+  /** Capture the current live-camera frame using the same crop. */
+  function processVideoFrame(video) {
+    return processSource(video);
+  }
+
+  function getReminderSettings() {
+    try {
+      return JSON.parse(localStorage.getItem(REMINDER_KEY)) || {
+        enabled: false,
+        nextDueAt: null,
+        lastNotifiedAt: null,
+      };
+    } catch (_) {
+      return { enabled: false, nextDueAt: null, lastNotifiedAt: null };
+    }
+  }
+
+  function saveReminderSettings(settings) {
+    localStorage.setItem(REMINDER_KEY, JSON.stringify(settings));
+    return settings;
   }
 
   function newId() {
     return 'e_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   }
 
-  return { all, allDesc, latest, save, remove, clear, processImage, newId, THUMB_SIZE };
+  return {
+    all, allDesc, latest, save, remove, clear, processImage, processVideoFrame, newId,
+    getReminderSettings, saveReminderSettings, THUMB_SIZE,
+  };
 })();

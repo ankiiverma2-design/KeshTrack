@@ -6,8 +6,13 @@
   <meta name="theme-color" content="#0f766e" />
   <title>KeshTrack — Hair Health Tracker</title>
   <meta name="description" content="AI-assisted hair loss analysis and progress tracking for everyone." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="KeshTrack" />
+  <link rel="manifest" href="manifest.webmanifest" />
   <link rel="stylesheet" href="styles.css" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧑‍🦱</text></svg>" />
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
 </head>
 <body>
   <div id="app">
@@ -64,6 +69,24 @@
           </div>
         </div>
 
+        <div id="pwa-install-card" class="card feature-card hidden">
+          <div class="feature-icon">📲</div>
+          <div class="feature-copy">
+            <h3>Install KeshTrack</h3>
+            <p id="pwa-install-copy">Add it to your home screen for fast, offline access.</p>
+          </div>
+          <button id="btn-install" class="btn btn-secondary btn-compact">Install</button>
+        </div>
+
+        <div id="reminder-card" class="card feature-card">
+          <div class="feature-icon">🔔</div>
+          <div class="feature-copy">
+            <h3>Monthly check-in</h3>
+            <p id="reminder-status">Enable a reminder after your first check-in.</p>
+          </div>
+          <button id="btn-enable-reminders" class="btn btn-secondary btn-compact">Enable</button>
+        </div>
+
         <button id="btn-new-checkin" class="btn btn-primary btn-block">
           + New Check-in
         </button>
@@ -77,23 +100,46 @@
           <h3 class="step-title"><span class="step-num">1</span> Add a photo</h3>
           <p class="hint">For consistent tracking, take the photo of the <strong>same area</strong> (hairline or crown) each time, in good light, hair dry.</p>
 
-          <div id="photo-preview" class="photo-preview">
-            <div class="photo-placeholder">
+          <div id="photo-preview" class="photo-preview" data-region="hairline">
+            <video id="camera-video" class="photo-layer photo-current hidden" autoplay muted playsinline></video>
+            <img id="photo-current" class="photo-layer photo-current hidden" alt="Your selected hair photo" />
+            <img id="photo-ghost" class="photo-layer photo-ghost hidden" alt="Your previous photo for alignment" />
+            <div id="photo-placeholder" class="photo-placeholder">
               <span>🧑‍🦱</span>
               <p>No photo yet</p>
             </div>
+            <div id="alignment-guide" class="alignment-guide" aria-hidden="true">
+              <span class="guide-label">Align here</span>
+              <span class="guide-center"></span>
+            </div>
           </div>
 
-          <div class="photo-actions">
-            <label class="btn btn-secondary">
-              📷 Camera
-              <input id="input-camera" type="file" accept="image/*" capture="environment" hidden />
+          <div id="ghost-controls" class="ghost-controls hidden">
+            <label class="ghost-toggle">
+              <input id="toggle-ghost" type="checkbox" checked />
+              Overlay previous <span id="ghost-region-label">hairline</span> photo
             </label>
+            <label class="ghost-opacity-wrap" for="ghost-opacity">Opacity
+              <input id="ghost-opacity" type="range" min="10" max="70" value="35" />
+            </label>
+          </div>
+
+          <div id="camera-controls" class="camera-controls hidden">
+            <button id="btn-capture-frame" class="btn btn-primary">Take photo</button>
+            <button id="btn-stop-camera" class="btn btn-ghost">Cancel</button>
+          </div>
+
+          <div id="photo-actions" class="photo-actions">
+            <button id="btn-live-camera" class="btn btn-secondary" type="button">📷 Live camera</button>
             <label class="btn btn-secondary">
               🖼️ Gallery
               <input id="input-gallery" type="file" accept="image/*" hidden />
             </label>
           </div>
+          <label class="native-camera-fallback">
+            Camera not opening? <span>Use your device camera</span>
+            <input id="input-camera" type="file" accept="image/*" capture="environment" hidden />
+          </label>
 
           <div class="region-select">
             <span class="region-label">Area:</span>
@@ -131,6 +177,7 @@
         <div class="card">
           <h3 class="card-title">What we looked at</h3>
           <div id="result-breakdown" class="breakdown"></div>
+          <div id="analysis-engine" class="engine-badge">Analysis engine: —</div>
           <p class="micro-disclaimer">This is an automated wellness estimate from your photo &amp; answers — not a medical diagnosis.</p>
         </div>
 
@@ -202,6 +249,7 @@
   <!-- ===================== SCRIPTS ===================== -->
   <script src="js/storage.js"></script>
   <script src="js/analysis.js"></script>
+  <script src="js/ml.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

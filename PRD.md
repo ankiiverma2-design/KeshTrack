@@ -4,9 +4,9 @@
 |---|---|
 | **Product** | KeshTrack — AI-assisted hair health analysis & progress tracking |
 | **Document owner** | Product |
-| **Status** | Draft v1.0 (MVP shipped as prototype) |
+| **Status** | v1.1 prototype (PWA, reminders, alignment, and on-device ML complete) |
 | **Last updated** | 30 July 2026 |
-| **Platform (MVP)** | Mobile-first web app (PWA-ready), zero-dependency HTML/CSS/JS |
+| **Platform (MVP)** | Installable mobile-first PWA using HTML/CSS/JS and on-device MediaPipe ML |
 
 ---
 
@@ -97,6 +97,9 @@ Knows he has pattern loss; on a treatment; wants to monitor and preserve.
 - **FR-4:** Show guidance for consistent tracking (same area, good light, dry hair).
 - **FR-5:** User selects the area: **Hairline / Crown / Overall**.
 - **FR-6:** Image is downscaled and center-cropped to a square thumbnail for storage and analysis.
+- **FR-6a:** Live camera mode displays a region-specific guide while framing the photo.
+- **FR-6b:** When available, show an adjustable overlay of the latest saved photo from the same region for consistent alignment.
+- **FR-6c:** Preserve native device-camera and gallery fallbacks when live camera access is unavailable.
 
 ### 4.3 Questionnaire
 - **FR-7:** Present a short questionnaire (8 questions): age group, daily shedding, family history, duration of thinning, scalp condition, stress/sleep, diet quality, water hardness.
@@ -108,7 +111,8 @@ Knows he has pattern loss; on a treatment; wants to monitor and preserve.
 - **FR-11:** Combine photo density (65%) with questionnaire-derived risk (35%) into a final **Hair Score (1–99)**.
 - **FR-12:** Map score to a **band** (Excellent / Good / Fair / Needs attention) and an estimated **Stage (1–6)** referencing standard scales (Norwood–Hamilton / Ludwig), kept generic and inclusive.
 - **FR-13:** Show a transparent breakdown of what was measured (no black box).
-- **FR-14:** The analysis interface must be modular so the heuristic engine can be replaced by a trained ML model / vision API without changing downstream code.
+- **FR-14:** The analysis interface must be modular, use the pretrained MediaPipe hair-segmentation model as its primary engine, and automatically use the deterministic heuristic when ML is unavailable.
+- **FR-14a:** Display which analysis engine produced each result and persist that engine with the check-in.
 
 ### 4.5 Personalized plan
 - **FR-15:** Generate tips based on score + answers (e.g. protein/iron, dandruff shampoo, hard-water rinse, stress/sleep, sun protection).
@@ -129,6 +133,13 @@ Knows he has pattern loss; on a treatment; wants to monitor and preserve.
 - **FR-24:** Show top personalized tips.
 - **FR-25:** Empty state prompting the first check-in.
 
+### 4.9 Installation, offline use & reminders
+- **FR-26:** The web app is installable (PWA) with standard + maskable icons, standalone display, and an in-app install prompt (with iOS "Add to Home Screen" guidance).
+- **FR-27:** A service worker caches the app shell so the app loads and runs offline after first load; MediaPipe runtime/model are runtime-cached for offline ML on later visits.
+- **FR-28:** Users can enable an opt-in **monthly** reminder tied to their last check-in date (calendar-month arithmetic with end-of-month clamping).
+- **FR-29:** With notification permission granted, show a device notification when due; always show an in-app "due now" state on Home regardless of permission.
+- **FR-30:** Reminders re-schedule automatically after each saved check-in. Notification tap opens the app directly into the capture flow.
+
 ---
 
 ## 5. Non-functional requirements
@@ -137,10 +148,10 @@ Knows he has pattern loss; on a treatment; wants to monitor and preserve.
 |---|---|
 | **Privacy** | All photos and data stored locally (localStorage/IndexedDB). No network transmission of user images in MVP. Clear disclosure. |
 | **Performance** | Analysis completes in < 1.5s on a mid-range phone. First paint < 1s on 3G. |
-| **Offline** | Fully functional offline after first load (PWA target). |
+| **Offline** | App shell fully functional offline after first load (installed PWA). ML runtime/model runtime-cached; heuristic fallback covers offline-first analysis. |
 | **Accessibility** | Legible contrast, tap targets ≥ 44px, semantic labels/ARIA on interactive elements. |
-| **Compatibility** | Modern mobile browsers (Chrome/Safari/Firefox). Camera capture requires HTTPS or localhost. |
-| **Footprint** | Zero runtime dependencies; static assets deployable to any static host. |
+| **Compatibility** | Modern mobile browsers (Chrome/Safari/Firefox). Live camera, notifications, and service worker require HTTPS or localhost. |
+| **Footprint** | No bundled runtime dependencies; MediaPipe ML runtime/model loaded on demand from a pinned CDN and cached. Static assets deployable to any static host. |
 | **Data safety** | Graceful handling of storage quota (trim oldest photo data, never crash). |
 | **Consistency** | Same photo + answers must always yield the same score (deterministic). |
 
@@ -169,14 +180,16 @@ Knows he has pattern loss; on a treatment; wants to monitor and preserve.
 
 ## 7. Technical architecture (MVP)
 
-- **Stack:** Static HTML + CSS + vanilla JS (no build step, no framework). Chosen for zero-dependency reliability, offline support, and easy free hosting.
+- **Stack:** Static HTML + CSS + vanilla JS (no build step, no framework). Chosen for reliability, offline support, and easy free hosting.
 - **Modules:**
-  - `storage.js` — persistence (localStorage), image processing to thumbnail + pixel buffer.
-  - `analysis.js` — questionnaire schema, image analysis (coverage/texture/uniformity), scoring, stage estimation, tip generation. **Swap-in ready** for an ML model.
-  - `app.js` — view routing, capture, quiz, result rendering, progress charts.
-  - `styles.css` — design system.
-  - `index.html` — app shell and views.
-- **Analysis method (MVP):** Transparent, rule-based image processing (brightness-relative coverage, Sobel-lite gradient texture, grid-based uniformity) blended with weighted questionnaire risk. Deterministic and explainable.
+  - `storage.js` — persistence (localStorage), reminder settings, image/video processing to thumbnail + pixel buffer (shared square crop).
+  - `analysis.js` — questionnaire schema, deterministic image analysis (coverage/texture/uniformity), scoring, stage estimation, tips. Serves as the **fallback engine**.
+  - `ml.js` — MediaPipe hair-segmentation adapter (primary engine); returns the same metric contract and falls back to `analysis.js` on any failure.
+  - `app.js` — view routing, live-camera capture + alignment overlay/ghost, async analysis, results, progress, install prompt, and reminders.
+  - `sw.js` — service worker: app-shell + ML runtime caching, notification click, best-effort periodic reminder.
+  - `styles.css` / `index.html` / `manifest.webmanifest` / `icons/` — UI, PWA metadata, icons.
+- **Primary analysis:** Google MediaPipe Tasks Vision **Selfie Multiclass** segmentation (pinned CDN), run on-device; the hair-class mask drives coverage, region-limited texture, and grid uniformity. Photos are not uploaded.
+- **Fallback analysis:** Deterministic brightness-relative coverage, Sobel-lite texture, and grid uniformity — used automatically when ML can't load (e.g. offline first run). The engine used is shown on the result and stored per check-in.
 
 ---
 
@@ -211,19 +224,20 @@ Knows he has pattern loss; on a treatment; wants to monitor and preserve.
 
 ## 10. Release plan
 
-### Phase 1 — MVP (current)
-Photo analysis + questionnaire + score/stage + personalized tips + progress tracking (chart, compare, timeline), local-only, disclaimer. **Status: prototype complete.**
+### Phase 1 — MVP
+Photo analysis + questionnaire + score/stage + personalized tips + progress tracking (chart, compare, timeline), local-only, disclaimer. **Status: complete.**
 
 ### Phase 2 — Retention & polish
-- PWA install + offline caching.
-- Monthly check-in reminders / notifications.
-- Improved photo guidance (alignment overlay, quality/lighting check).
-- Export/share progress report.
+- PWA install + offline caching. **Done.**
+- Monthly check-in reminders / notifications. **Done.**
+- Improved photo guidance — live-camera alignment overlay + previous-photo ghost. **Done** (quality/lighting auto-check still pending).
+- Export/share progress report. *Pending.*
 
 ### Phase 3 — Intelligence
-- Replace heuristic with trained ML model / vision API for density + stage.
-- Optional secure cloud sync + accounts.
-- Trend insights and predictions.
+- On-device ML analysis via MediaPipe hair segmentation, with heuristic fallback. **Done.**
+- Custom-trained hair-loss model + calibration against clinical labels. *Pending (needs dataset).*
+- Optional secure cloud sync + accounts. *Pending.*
+- Trend insights and predictions. *Pending.*
 
 ### Phase 4 — Ecosystem (business)
 - Dermatologist tele-consult integration.
@@ -243,7 +257,8 @@ Photo analysis + questionnaire + score/stage + personalized tips + progress trac
 
 ## 12. Appendix
 
-### 12.1 Scoring model (MVP)
+### 12.1 Scoring model
+- **Coverage source** — MediaPipe hair-class pixel share (primary) or brightness-relative estimate (fallback).
 - **Photo density** = `texture·0.5 + coverage·0.35 + uniformity·0.15`
 - **Questionnaire risk** normalized 0–1 from weighted option risks.
 - **Hair Score** = `density·0.65 + (1 − risk)·100·0.35`, clamped 1–99.

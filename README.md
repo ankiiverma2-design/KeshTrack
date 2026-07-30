@@ -1,78 +1,86 @@
-# KeshTrack 🧑‍🦱
+# KeshTrack
 
-**AI-assisted hair health analysis & progress tracking — for everyone.**
+**Private, AI-assisted hair-health analysis and progress tracking for everyone.**
 
-KeshTrack turns hair loss from an invisible worry into something you can measure and act on. Take a photo, answer a few quick questions, and get an instant **Hair Score**, an estimated thinning **stage**, and a **personalized plan** — then track your progress over time with charts and before/after photos.
+KeshTrack turns hair loss from an invisible worry into something measurable. Take a consistently aligned photo, answer a short check-in, and receive a Hair Score, an estimated thinning stage, and a personalized plan. Save monthly check-ins to compare photos and follow your trend.
 
-Everything runs **locally in your browser**. No signup, no backend, no data leaves your device.
+Photos and health answers remain on the device. The MediaPipe model runs locally in the browser; KeshTrack does not upload user photos.
 
----
+## Features
 
-## ✨ Features
+- **On-device Hair ML:** Google's MediaPipe Selfie Multiclass segmentation model identifies hair pixels locally and estimates coverage, texture/fullness, uniformity, and density.
+- **Automatic offline fallback:** if the ML runtime or model is unavailable, the original deterministic image-analysis engine runs instead.
+- **Consistent photo alignment:** live-camera guide for hairline, crown, or overall photos, with an optional adjustable ghost of the previous photo from the same region.
+- **Personalized check-in:** eight questions covering shedding, family history, scalp, stress/sleep, diet, and water hardness.
+- **Progress tracking:** score chart, first/latest photo comparison, and a complete check-in timeline.
+- **Installable PWA:** home-screen installation, app icons, standalone display, and offline app-shell caching.
+- **Monthly reminders:** opt-in in-app reminders and device notifications, with best-effort Periodic Background Sync where browsers support it.
+- **Private by default:** no account or backend; thumbnails, answers, scores, and reminder settings stay local.
 
-- **Real photo analysis** — actual pixel processing estimates hair *coverage*, *texture/fullness* (works across black, brown, blonde & grey hair), and *evenness*.
-- **Personalized check-in** — 8 quick questions (age, shedding, family history, scalp, stress/sleep, diet, water hardness…) refine your result.
-- **Hair Score (0–100)** + band (Excellent → Needs attention) + estimated **Stage 1–6**.
-- **Personalized plan** — safe, practical, non-prescriptive tips.
-- **Progress tracking** — score trend chart, before/after photo comparison, full timeline.
-- **Private & offline** — data stored locally; includes a clear "not medical advice" disclaimer.
+## Run locally
 
----
-
-## 🚀 Run it locally
-
-No build step, no dependencies. Just serve the folder over HTTP (camera capture needs `https` or `localhost`):
+There is no build step. Serve the repository over HTTP because the service worker, notifications, and camera require `localhost` or HTTPS:
 
 ```bash
-# Python
 python3 -m http.server 8099
-
-# or Node
-npx serve .
 ```
 
-Then open <http://localhost:8099> on your phone or desktop browser.
+Open <http://localhost:8099>.
 
----
+## Deploy with GitHub Pages
 
-## 🌐 Deploy free (GitHub Pages)
+1. Open **Settings → Pages** in the repository.
+2. Choose **Deploy from a branch**.
+3. Select branch `main`, folder `/ (root)`, and save.
+4. Open <https://ankiiverma2-design.github.io/KeshTrack/>.
 
-1. Go to **Settings → Pages** in this repo.
-2. Set **Source** to `Deploy from a branch`, branch `main`, folder `/ (root)`.
-3. Save — your app goes live at `https://ankiiverma2-design.github.io/KeshTrack/`.
+On Android/desktop Chromium, use the in-app Install card or browser install button. On iPhone/iPad Safari, use **Share → Add to Home Screen**.
 
----
+## Project structure
 
-## 🗂️ Project structure
-
-```
-index.html        # app shell + views (Home / Capture / Result / Progress)
-styles.css        # mobile-first design system
+```text
+index.html             App shell and four views
+styles.css             Mobile-first design system and alignment overlays
+manifest.webmanifest   PWA metadata and icons
+sw.js                  Offline cache, notification click, periodic reminder support
+icons/                 Standard, maskable, Apple touch, and favicon PNGs
 js/
-  storage.js      # local storage + image → thumbnail/pixels
-  analysis.js     # analysis engine (modular — swap in an ML model later)
-  app.js          # UI controller & routing
-PRD.md            # full product requirements document
+  storage.js           Local persistence and consistent image/video cropping
+  analysis.js          Questionnaire, scoring, tips, and heuristic fallback
+  ml.js                MediaPipe hair-segmentation adapter
+  app.js               UI, live camera, installation, reminders, and progress
+PRD.md                 Full product requirements document
+tools/gen-icons.js     Zero-dependency icon generator
 ```
 
----
+## How analysis works
 
-## 🧠 How the analysis works
+### Primary: MediaPipe Hair ML
 
-The MVP uses a **transparent, rule-based engine** (not a black box, not random):
+On the first online analysis, the app downloads the pinned MediaPipe Tasks Vision runtime and pretrained Selfie Multiclass model. Inference then runs on-device. The model's hair category mask supplies hair coverage and limits texture measurements to the detected hair region. Grid variance provides uniformity.
 
-- **Coverage** — share of the frame that is hair (brightness-relative).
-- **Texture** — fine edge/detail density via a Sobel-lite gradient; colour-agnostic proxy for fullness.
-- **Uniformity** — how evenly hair is distributed (inverse of patchiness).
+### Fallback: deterministic image processing
 
-These blend into a photo density score, which is combined with your questionnaire answers into the final Hair Score. The engine is intentionally **modular** so it can be replaced with a trained ML model or vision API without changing the rest of the app. See [`PRD.md`](./PRD.md) for the full model and roadmap.
+When the model cannot load—for example, the first analysis is attempted offline—the app measures brightness-relative coverage, Sobel-style texture, and grid uniformity. The result screen states which engine produced the result.
 
----
+For either engine:
 
-## ⚠️ Disclaimer
+```text
+photo density = texture × 0.50 + coverage × 0.35 + uniformity × 0.15
+hair score    = photo density × 0.65 + questionnaire health component × 0.35
+```
 
-KeshTrack is a **self-tracking wellness tool**, not a medical device. Scores are automated estimates. For diagnosis or treatment (e.g. minoxidil, finasteride), please consult a qualified dermatologist.
+The service worker runtime-caches MediaPipe assets after they are fetched, so ML can work offline on later visits. The local app shell and heuristic fallback work offline after PWA installation/first load.
 
----
+## Reminder limitations
 
-*Built as an MVP prototype. Roadmap: PWA install + reminders → ML-based analysis → dermatologist consults & routines. See the [PRD](./PRD.md).*
+KeshTrack always shows a due reminder when the app is opened. Device notifications require user permission. Browser-only apps cannot guarantee an exact notification while fully closed without a push backend; supported Chromium installations also use Periodic Background Sync on a browser-controlled schedule.
+
+## Privacy and medical disclaimer
+
+- Photos are processed locally and are never uploaded by KeshTrack.
+- The app contacts jsDelivr and Google Storage only to download the pinned ML runtime/model.
+- KeshTrack is a wellness self-tracking tool, **not a medical device**.
+- Scores and stages are estimates, not diagnoses. Consult a qualified dermatologist for diagnosis or treatment.
+
+See [`PRD.md`](./PRD.md) for complete requirements, architecture, risks, and roadmap.
