@@ -46,6 +46,13 @@ const Store = (() => {
     localStorage.removeItem(KEY);
   }
 
+  function clearAll() {
+    localStorage.removeItem(KEY);
+    localStorage.removeItem(REMINDER_KEY);
+    localStorage.removeItem(SYNC_KEY);
+    localStorage.removeItem('keshtrack.seen');
+  }
+
   function _persist(list) {
     try {
       localStorage.setItem(KEY, JSON.stringify(list));
@@ -203,7 +210,7 @@ const Store = (() => {
   }
 
   return {
-    all, allDesc, latest, save, remove, clear, processImage, processVideoFrame, newId,
+    all, allDesc, latest, save, remove, clear, clearAll, processImage, processVideoFrame, newId,
     getReminderSettings, saveReminderSettings, getSyncSettings, saveSyncSettings,
     replaceAll, mergeEntries, exportData, importData, SCHEMA_VERSION, THUMB_SIZE,
   };
